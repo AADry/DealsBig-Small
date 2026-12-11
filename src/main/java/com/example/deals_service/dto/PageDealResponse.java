@@ -1,9 +1,9 @@
 package com.example.deals_service.dto;
 
-import java.util.List;
+import java.util.Collection;
 
 public record PageDealResponse (
-        List<DealResponse> content,
+        Collection<DealResponse> content,
         int page,
         int size,
         Long totalElements,

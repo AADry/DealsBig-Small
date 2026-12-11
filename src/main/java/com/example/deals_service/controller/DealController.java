@@ -6,12 +6,17 @@ import com.example.deals_service.dto.PageDealResponse;
 import com.example.deals_service.entity.DealType;
 import com.example.deals_service.service.DealService;
 import jakarta.validation.Valid;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
+import org.springframework.data.web.PageableDefault;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.server.ResponseStatusException;
 
 import java.time.LocalDate;
-import java.util.List;
+import java.util.Optional;
+import java.util.Set;
 
 
 @RestController
@@ -19,22 +24,36 @@ import java.util.List;
 public class DealController {
     private final DealService dealService;
 
+    private static final Set<String> ALLOWED_SORT_FIELDS = Set.of("date", "amount", "createdAt");
+
     public DealController(DealService dealService) {
         this.dealService = dealService;
     }
 
+
     @GetMapping
     public PageDealResponse getAll(
-            @RequestParam(required = false) DealType type,
-            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate startDate,
-            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate endDate,
-            @RequestParam(defaultValue = "0") int page,
-            @RequestParam(defaultValue = "10") int size,
-            @RequestParam(defaultValue = "date") String sortBy,
-            @RequestParam(defaultValue = "DESC") String sortDirection
+            @RequestParam(required = false) Optional<DealType> type,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) Optional<LocalDate> startDate,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) Optional<LocalDate> endDate,
+            @PageableDefault(page = 0, size = 10, sort = "date", direction = Sort.Direction.DESC)
+            Pageable pageable
 
     ) {
-        return dealService.getDeals(type, startDate, endDate, page, size, sortBy, sortDirection);
+        validateSortFields(pageable);
+
+        return dealService.getDeals(type, startDate, endDate, pageable);
+    }
+
+    private void validateSortFields(Pageable pageable) {
+        for (Sort.Order order : pageable.getSort()) {
+            if (!ALLOWED_SORT_FIELDS.contains(order.getProperty())) {
+                throw new ResponseStatusException(
+                        HttpStatus.BAD_REQUEST,
+                        "Сортировка по полю '" + order.getProperty() + "' запрещена"
+                );
+            }
+        }
     }
 
     @PostMapping

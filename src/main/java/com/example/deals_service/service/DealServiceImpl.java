@@ -8,14 +8,12 @@ import com.example.deals_service.entity.DealType;
 import com.example.deals_service.exception.DealNotFoundException;
 import com.example.deals_service.repository.DealRepository;
 import org.springframework.data.domain.Page;
-import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
-import org.springframework.data.domain.Sort;
 import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Service;
 
 import java.time.LocalDate;
-import java.util.List;
+import java.util.Optional;
 
 @Service
 public class DealServiceImpl implements DealService{
@@ -27,41 +25,38 @@ public class DealServiceImpl implements DealService{
     }
 
     @Override
-    public PageDealResponse getDeals(DealType type, LocalDate startDate, LocalDate endDate, int page, int size, String sortBy, String sortDirection) {
-        Sort.Direction direction = Sort.Direction.fromString(sortDirection);
-        Sort sort = Sort.by(direction, sortBy);
-
-        Pageable pageable = PageRequest.of(page, size, sort);
+    public PageDealResponse getDeals(Optional<DealType> type, Optional<LocalDate> startDate, Optional<LocalDate> endDate, Pageable pageable) {
 
         Specification<Deal> spec = (root, query, cb) -> {
             var predicates = cb.conjunction();
 
-            if (type != null) {
-                predicates = cb.and(predicates, cb.equal(root.get("type"), type));
+            if (type.isPresent()) {
+                predicates = cb.and(predicates, cb.equal(root.get("type"), type.get()));
             }
-            if (startDate != null) {
-                predicates = cb.and(predicates, cb.greaterThanOrEqualTo(root.get("date"), startDate));
+            if (startDate.isPresent()) {
+                predicates = cb.and(predicates, cb.greaterThanOrEqualTo(root.get("date"), startDate.get()));
             }
-            if (endDate != null) {
-                predicates = cb.and(predicates, cb.lessThanOrEqualTo(root.get("date"), endDate));
+            if (endDate.isPresent()) {
+                predicates = cb.and(predicates, cb.lessThanOrEqualTo(root.get("date"), endDate.get()));
             }
             return predicates;
         };
 
         Page<Deal> dealPage = repository.findAll(spec, pageable);
 
-        List<DealResponse> content = dealPage.getContent().stream()
+        /*List<DealResponse> content = dealPage.getContent().stream()
                 .map(DealResponse::from)
-                .toList();
+                .toList();*/
+        Page<DealResponse> mappedPage = dealPage.map(DealResponse::from);
 
         return new PageDealResponse(
-                content,
-                dealPage.getNumber(),
-                dealPage.getSize(),
-                dealPage.getTotalElements(),
-                dealPage.getTotalPages(),
-                dealPage.isFirst(),
-                dealPage.isLast()
+                mappedPage.getContent(),
+                mappedPage.getNumber(),
+                mappedPage.getSize(),
+                mappedPage.getTotalElements(),
+                mappedPage.getTotalPages(),
+                mappedPage.isFirst(),
+                mappedPage.isLast()
         );
     }
 

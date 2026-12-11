@@ -4,15 +4,14 @@ import com.example.deals_service.dto.DealRequest;
 import com.example.deals_service.dto.DealResponse;
 import com.example.deals_service.dto.PageDealResponse;
 import com.example.deals_service.entity.DealType;
+import org.springframework.data.domain.Pageable;
 
 import java.time.LocalDate;
-import java.util.List;
+import java.util.Optional;
 
 public interface DealService {
 
-    public PageDealResponse getDeals(DealType type, LocalDate startDate,
-                                     LocalDate endDate, int page, int size,
-                                     String sortBy, String sortDirection);
+public PageDealResponse getDeals(Optional<DealType> type, Optional<LocalDate> startDate, Optional<LocalDate> endDate, Pageable pageable);
 
     public DealResponse getDealById(Long id);
 
