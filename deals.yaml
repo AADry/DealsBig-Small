@@ -1,0 +1,339 @@
+openapi: 3.1.0
+
+info:
+  title: TBC
+  description: TBC
+  version: 1.0.0
+
+servers:
+  - url: http://localhost:8080/api
+    description: Local development
+
+tags:
+  - name: Deals
+    description: Deals management
+
+paths:
+
+  /Deals:
+    get:
+      tags:
+        - Deals
+      summary: Get all Deals
+      operationId: getDeals
+      parameters:
+        - name: type
+          in: query
+          description: Filter by deal type
+          schema:
+            $ref: '#/components/schemas/dealType'
+
+        - name: startDate
+          in: query
+          description: Filter Deals from this date
+          schema:
+            type: string
+            format: date
+
+        - name: endDate
+          in: query
+          description: Filter Deals until this date
+          schema:
+            type: string
+            format: date
+
+        - name: page
+          in: query
+          description: Zero-based page number
+          schema:
+            type: integer
+            minimum: 0
+            default: 0
+
+        - name: size
+          in: query
+          description: Number of Deals per page
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 10
+
+        - name: sortBy
+          in: query
+          description: Field used for sorting
+          schema:
+            type: string
+            enum:
+              - date
+              - amount
+              - createdAt
+            default: date
+
+        - name: sortDirection
+          in: query
+          schema:
+            type: string
+            enum:
+              - ASC
+              - DESC
+            default: DESC
+
+      responses:
+        '200':
+          description: Deals retrieved successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PagedealResponse'
+
+        '400':
+          $ref: '#/components/responses/BadRequest'
+
+    post:
+      tags:
+        - Deals
+      summary: Create a deal
+      operationId: createDeal
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/dealRequest'
+
+      responses:
+        '201':
+          description: deal created successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/dealResponse'
+
+        '400':
+          $ref: '#/components/responses/BadRequest'
+
+  /Deals/{dealId}:
+    parameters:
+      - name: dealId
+        in: path
+        required: true
+        description: deal identifier
+        schema:
+          type: integer
+          format: int64
+          minimum: 1
+
+    get:
+      tags:
+        - Deals
+      summary: Get deal by ID
+      operationId: getdeal
+
+      responses:
+        '200':
+          description: deal retrieved successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/dealResponse'
+
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+    put:
+      tags:
+        - Deals
+      summary: Update deal
+      operationId: updateDeal
+
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/dealRequest'
+
+      responses:
+        '200':
+          description: deal updated successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/dealResponse'
+
+        '400':
+          $ref: '#/components/responses/BadRequest'
+
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+    delete:
+      tags:
+        - Deals
+      summary: Delete deal
+      operationId: deleteDeal
+
+      responses:
+        '204':
+          description: deal deleted successfully
+
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+components:
+
+  schemas:
+
+    dealType:
+      type: string
+      enum:
+        - INCOME
+        - EXPENSE
+
+    dealRequest:
+      type: object
+      required:
+        - description
+        - amount
+        - type
+        - date
+
+      properties:
+        description:
+          type: string
+          minLength: 1
+          maxLength: 255
+          example: Weekly groceries
+
+        amount:
+          type: number
+          exclusiveMinimum: 0
+          example: 85.50
+
+        type:
+          $ref: '#/components/schemas/dealType'
+
+        date:
+          type: string
+          format: date
+          example: '2026-11-30'
+
+    dealResponse:
+      type: object
+      required:
+        - id
+        - description
+        - amount
+        - type
+        - date
+
+      properties:
+        id:
+          type: integer
+          format: int64
+          example: 1
+
+        description:
+          type: string
+          example: Weekly groceries
+
+        amount:
+          type: number
+          example: 85.50
+
+        type:
+          $ref: '#/components/schemas/dealType'
+
+        date:
+          type: string
+          format: date
+          example: '2026-11-30'
+
+        createdAt:
+          type: string
+          format: date-time
+
+        updatedAt:
+          type: string
+          format: date-time
+
+    PagedealResponse:
+      type: object
+      properties:
+        content:
+          type: array
+          items:
+            $ref: '#/components/schemas/dealResponse'
+
+        page:
+          type: integer
+          example: 0
+
+        size:
+          type: integer
+          example: 10
+
+        totalElements:
+          type: integer
+          format: int64
+          example: 25
+
+        totalPages:
+          type: integer
+          example: 3
+
+        first:
+          type: boolean
+
+        last:
+          type: boolean
+
+    ErrorResponse:
+      type: object
+      required:
+        - timestamp
+        - status
+        - error
+        - message
+
+      properties:
+        timestamp:
+          type: string
+          format: date-time
+
+        status:
+          type: integer
+          example: 400
+
+        error:
+          type: string
+          example: Bad Request
+
+        message:
+          type: string
+          example: deal amount must be positive
+
+        path:
+          type: string
+
+        validationErrors:
+          type: object
+          additionalProperties:
+            type: string
+
+  responses:
+
+    BadRequest:
+      description: Invalid request or validation error
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+
+    NotFound:
+      description: deal not found
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
